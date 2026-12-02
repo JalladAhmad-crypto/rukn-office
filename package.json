@@ -1,0 +1,63 @@
+{
+  "name": "rukn-office",
+  "version": "0.1.0",
+  "description": "ركن السيارات لخدمات التخليص",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win dir --x64 && node build/make-installer.js"
+  },
+  "author": "AUTO CORNER",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@fontsource/tajawal": "^5.3.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "productName": "Rukn Office",
+  "private": true,
+  "build": {
+    "appId": "jo.autocorner.office",
+    "productName": "Rukn Office",
+    "executableName": "RuknOffice",
+    "copyright": "AUTO CORNER",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ركن السيارات",
+      "installerLanguages": [
+        "ar_SA"
+      ],
+      "language": "1025",
+      "artifactName": "RuknOffice-Setup-${version}.exe",
+      "deleteAppDataOnUninstall": false
+    },
+    "electronLanguages": [
+      "ar",
+      "en-US"
+    ]
+  }
+}
