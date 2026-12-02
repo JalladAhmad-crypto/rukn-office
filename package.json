@@ -1,6 +1,6 @@
 {
   "name": "rukn-office",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "ركن السيارات لخدمات التخليص",
   "main": "src/main.js",
   "scripts": {

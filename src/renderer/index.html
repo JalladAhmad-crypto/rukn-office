@@ -455,7 +455,7 @@ function addInv(){
 
 const NUMV='type="number" min="0" step="0.01" inputmode="decimal" oninput="g(\'v_s\').value=money((+g(\'v_d\').value||0)+(+g(\'v_f\').value||0))"';
 const vest=c=>(+c.duty||0)+(+c.fee||0);
-const FUELS=['بنزين','هايبريد','مايلد هايبريد','كهرباء','REEV'];
+const FUELS=['بنزين','ديزل','هايبريد','مايلد هايبريد','كهرباء','REEV'];
 const fuelTxt=c=>c.fuel?c.fuel+(c.kwh?' — '+c.kwh+' kWh':''):'—';
 let vmode=S.cars.length?'find':'new',veId='',VQ={t:'',c:'',s:'',m:'',f:''},VMSG='';
 function vehV(){
@@ -542,7 +542,7 @@ function quoForm(){
   ${fld('q_p','السيد (اسم العميل)',q.person)}${fld('q_d','تاريخ العرض',q.date||today(),'type="date"')}
   <div style="grid-column:1/-1"><label for="q_c">تعبئة من قيود المركبات (اختياري)</label><select id="q_c" onchange="qFromCar()"><option value="">اختر قيد مركبة</option>${cars}</select></div>
   ${fld('q_ty','النوع',q.type,'dir="ltr"')}${fld('q_ct','الصنف',q.cat,'dir="ltr"')}${fld('q_md','الموديل',q.model,'inputmode="numeric"')}${fld('q_cl','اللون',q.color)}${fld('q_en','رقم المحرك',q.engine,'dir="ltr"')}${fld('q_v','رقم الشاصي (VIN)',q.vin,'dir="ltr"')}${fld('q_ex','إضافات',q.extras)}${fld('q_nt','ملاحظات',q.note)}
-  ${fld('q_pr','سعر السيارة (د.أ)',q.price||'','type="number" min="0" step="1" inputmode="decimal" oninput="qWords()"')}</div>
+  ${fld('q_pr','سعر السيارة (د.أ)',q.price||'','type="number" min="0" step="1" inputmode="decimal" oninput="qWords()"')}<div style="align-self:end"><label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);cursor:pointer"><input id="q_sp" type="checkbox" style="width:auto" ${q.stamp===false?'':'checked'}> إضافة الختم على عرض السعر</label></div></div>
   <p class="note">السعر بالحروف: <b id="q_w"></b></p><button class="btn gold" onclick="qSave()">${q.no?'حفظ التعديل':'حفظ عرض السعر'}</button> <button class="btn" onclick="qmode='find';qid='';render()">إلغاء</button> <span id="qms" style="color:var(--bad)"></span></div>`;
 }
 function qBank(){g('q_ow').style.display=v('q_bk')==='__o'?'':'none'}
@@ -556,10 +556,14 @@ function qSave(){
   if(!qParty()&&!v('q_p')){g('qms').textContent='اختر البنك أو اكتب اسم العميل';g('q_bk').focus();return}
   if(!v('q_ty')){g('qms').textContent='اكتب نوع السيارة';g('q_ty').focus();return}
   if(!(+g('q_pr').value>0)){g('qms').textContent='اكتب سعر السيارة';g('q_pr').focus();return}
-  const o={to:qParty(),person:v('q_p'),date:g('q_d').value||today(),type:v('q_ty'),cat:v('q_ct'),model:v('q_md'),color:v('q_cl'),engine:v('q_en'),vin:v('q_v'),extras:v('q_ex'),note:v('q_nt'),price:+g('q_pr').value};
+  const o={to:qParty(),person:v('q_p'),date:g('q_d').value||today(),type:v('q_ty'),cat:v('q_ct'),model:v('q_md'),color:v('q_cl'),engine:v('q_en'),vin:v('q_v'),extras:v('q_ex'),note:v('q_nt'),price:+g('q_pr').value,stamp:g('q_sp').checked};
   const old=S.quotes.find(x=>x.id===qid);
   if(old)Object.assign(old,o);else S.quotes.push(Object.assign({id:uid(),no:'QUO-'+String(++S.qseq).padStart(6,'0'),st:'مفتوح'},o));
   save();qmode='find';qid='';QQ=o.vin||o.person||o.to;render();
+}
+function qStamp(id,b){
+  const q=S.quotes.find(x=>x.id===id);q.stamp=q.stamp===false;save();
+  g('qstamp').style.visibility=q.stamp?'':'hidden';b.textContent=q.stamp?'🔏 إزالة الختم':'🔏 إضافة الختم';
 }
 function quoPrint(id){
   const q=S.quotes.find(x=>x.id===id),fd=d=>d?d.split('-').reverse().join('/'):'';
@@ -570,7 +574,7 @@ function quoPrint(id){
   <div style="margin-bottom:8px">يرغب بشراء السيارة ذات المواصفات التالية:</div>
   <table class="qt">${row('النوع',q.type,1)}${row('الصنف',q.cat,1)}${row('الموديل',q.model)}${row('اللون',q.color)}${row('رقم المحرك',q.engine,1)}${row('رقم الشاصي',q.vin,1)}${row('إضافات',q.extras)}${row('ملاحظات',q.note)}</table>
   <div style="margin:18px 0">علماً بأن سعر السيارة <b>${money(q.price).replace(' د.أ','')}</b> ${priceWords(q.price)}</div>
-  <div style="margin-top:40px"><b>شركة نردين لتجارة السيارات</b><div style="margin-top:10px">${NSTAMP}</div></div></div></div>`,q.no);
+  <div style="margin-top:40px"><b>شركة نردين لتجارة السيارات</b><div id="qstamp" style="margin-top:10px;${q.stamp===false?'visibility:hidden':''}">${NSTAMP}</div></div></div></div>`,q.no,`<button class="btn" onclick="qStamp('${q.id}',this)">${q.stamp===false?'🔏 إضافة الختم':'🔏 إزالة الختم'}</button>`);
 }
 let smode='view',SQ='',SF='متوفر',SMSG='';
 const avail=()=>S.stock.filter(x=>!x.out);
@@ -701,9 +705,9 @@ const STAMP='<svg viewBox="-12 -12 224 114" width="180" aria-hidden="true" style
 const lib=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('تعذر تحميل مكتبة PDF'));document.head.appendChild(s)});
 let LP=null;
 const loadLibs=()=>LP||(LP=(async()=>{if(!window.html2canvas)await lib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');if(!window.jspdf)await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')})().catch(e=>{LP=null;throw e}));
-function paShow(html,name){
+function paShow(html,name,extra){
   const p=g('pa'),d=DL?'':'disabled';
-  p.innerHTML=`<div class="ptb"><button class="btn gold" id="pdfb" ${d} onclick="savePdf('${name}')">💾 حفظ PDF</button><button class="btn" ${d} onclick="saveHtml('${name}')">حفظ HTML</button><button class="btn" onclick="DESK?window.api.print():window.print()">🖨 طباعة</button><button class="btn red" onclick="paClose()">إغلاق</button><span id="pdfm">${DL?'':'حفظ الملفات يحتاج فتح الصفحة من حسابك على Claude.'}</span></div>`+html;
+  p.innerHTML=`<div class="ptb"><button class="btn gold" id="pdfb" ${d} onclick="savePdf('${name}')">💾 حفظ PDF</button><button class="btn" ${d} onclick="saveHtml('${name}')">حفظ HTML</button><button class="btn" onclick="DESK?window.api.print():window.print()">🖨 طباعة</button>${extra||''}<button class="btn red" onclick="paClose()">إغلاق</button><span id="pdfm">${DL?'':'حفظ الملفات يحتاج فتح الصفحة من حسابك على Claude.'}</span></div>`+html;
   p.classList.add('show');p.scrollTop=0;
   const w=Math.min(1,(window.innerWidth-16)/794),el=p.querySelector('.inv');if(el&&w<1)el.style.zoom=w;
   if(DL&&!DESK)loadLibs().catch(()=>{});
