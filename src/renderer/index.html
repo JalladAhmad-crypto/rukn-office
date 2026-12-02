@@ -119,7 +119,8 @@ tr.sel td{background:var(--field)}
 .ptb{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;background:#0B2149;padding:10px;flex-wrap:wrap}
 .ptb span{color:#8FE0B0;flex:1;min-width:120px}
 #pa.show .inv{box-shadow:0 2px 12px rgba(0,0,0,.2);margin:12px auto}
-@media print{.ptb{display:none!important}#pa.show{position:static;background:#fff;padding:0}#pa.show .inv{zoom:1!important;box-shadow:none;margin:0}}
+@media print{.ptb{display:none!important}#pa.show{position:static;background:#fff;padding:0}#pa.show .inv{zoom:var(--pz,1)!important;box-shadow:none;margin:0 auto}}
+.inv td,.inv th{padding:5px 8px}
 </style>
 </head>
 <body>
@@ -709,7 +710,10 @@ function paShow(html,name,extra){
   const p=g('pa'),d=DL?'':'disabled';
   p.innerHTML=`<div class="ptb"><button class="btn gold" id="pdfb" ${d} onclick="savePdf('${name}')">💾 حفظ PDF</button><button class="btn" ${d} onclick="saveHtml('${name}')">حفظ HTML</button><button class="btn" onclick="DESK?window.api.print():window.print()">🖨 طباعة</button>${extra||''}<button class="btn red" onclick="paClose()">إغلاق</button><span id="pdfm">${DL?'':'حفظ الملفات يحتاج فتح الصفحة من حسابك على Claude.'}</span></div>`+html;
   p.classList.add('show');p.scrollTop=0;
-  const w=Math.min(1,(window.innerWidth-16)/794),el=p.querySelector('.inv');if(el&&w<1)el.style.zoom=w;
+  const w=Math.min(1,(window.innerWidth-16)/794),el=p.querySelector('.inv');
+  // one A4 page: shrink the printed invoice/quote if it is taller than the page
+  if(el){const h=el.offsetHeight,lim=1070;el.style.setProperty('--pz',h>lim?(lim/h).toFixed(3):'1')}
+  if(el&&w<1)el.style.zoom=w;
   if(DL&&!DESK)loadLibs().catch(()=>{});
 }
 function paClose(){const p=g('pa');p.classList.remove('show');p.innerHTML=''}
