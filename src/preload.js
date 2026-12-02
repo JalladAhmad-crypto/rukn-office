@@ -16,4 +16,5 @@ contextBridge.exposeInMainWorld('api', {
   savePdf: (name) => ipcRenderer.invoke('save-pdf', name),
   print: () => ipcRenderer.invoke('print'),
   openDataFolder: () => ipcRenderer.invoke('open-data-folder'),
+  checkUpdate: () => ipcRenderer.invoke('check-update'),
 });

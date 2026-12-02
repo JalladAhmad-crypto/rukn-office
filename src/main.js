@@ -4,6 +4,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, protocol, Menu, net } = requ
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
+const updater = require('./updater');
 
 app.setAppUserModelId('jo.autocorner.office');
 app.commandLine.appendSwitch('lang', 'ar');
@@ -134,6 +135,7 @@ function registerIpc() {
   }));
 
   ipcMain.handle('open-data-folder', () => shell.openPath(DATA_DIR()));
+  ipcMain.handle('check-update', () => updater.check({ manual: true }));
 }
 
 function buildMenu() {
@@ -208,6 +210,7 @@ app.whenReady().then(() => {
   registerIpc();
   buildMenu();
   createWindow();
+  updater.start(() => win);
 });
 
 app.on('window-all-closed', () => app.quit());

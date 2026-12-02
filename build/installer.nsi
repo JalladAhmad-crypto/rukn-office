@@ -75,6 +75,10 @@ Section "Install"
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNKEY}" "NoRepair" 1
+
+  ; automatic update (silent install): start the new version straight away
+  IfSilent 0 +2
+    Exec '"$INSTDIR\${EXE}"'
 SectionEnd
 
 ; Uninstalling removes the program only. The office data in %APPDATA%\rukn-office stays.

@@ -2,7 +2,7 @@
 const { _electron } = require('playwright');
 const fs = require('fs');
 const path = require('path');
-const APP = '/home/user/rukn-office-app';
+const APP = require('path').join(__dirname, '..');
 const OUT = process.argv[2];
 const DATA = path.join(OUT, 'userdata');
 fs.rmSync(DATA, { recursive: true, force: true });

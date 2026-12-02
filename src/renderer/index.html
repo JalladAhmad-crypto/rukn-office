@@ -665,9 +665,10 @@ function dataCard(){
   return `<div class="card"><h2>البيانات</h2><p class="note">${DESK?'البيانات محفوظة حالياً على هذا الجهاز. الربط بقاعدة البيانات المركزية (لكل الأجهزة) هو المرحلة الثانية.':'البيانات محفوظة على هذا الجهاز فقط في هذه النسخة التجريبية.'}</p>
   <div class="grid"><div><label for="imf">استيراد بيانات النموذج التجريبي (ملف JSON)</label><input id="imf" type="file" accept=".json,application/json,text/plain"></div><div style="align-self:end"><button class="btn gold" onclick="importData(this)">استيراد</button></div></div>
   <p id="ims2" class="note"></p>
-  <div class="bar" style="margin-top:8px"><button class="btn" onclick="exportData()">💾 حفظ نسخة من البيانات (JSON)</button>${DESK?'<button class="btn" onclick="window.api.openDataFolder()">📂 فتح مجلد البيانات</button>':''}</div>
+  <div class="bar" style="margin-top:8px"><button class="btn" onclick="exportData()">💾 حفظ نسخة من البيانات (JSON)</button>${DESK?'<button class="btn" onclick="window.api.openDataFolder()">📂 فتح مجلد البيانات</button><button class="btn" onclick="chkUpd(this)">🔄 التحقق من التحديثات</button>':''}</div><p id="upm" class="note"></p>
   <p class="note">عدد السجلات الحالية: ${n}${DESK?' — إصدار البرنامج '+esc(window.api.version):''}</p></div>`;
 }
+async function chkUpd(b){const m=g('upm');b.disabled=true;m.textContent='جار التحقق…';try{m.textContent=await window.api.checkUpdate()}catch(e){m.textContent='تعذر التحقق من التحديثات'}b.disabled=false}
 function parseImport(txt){
   let o=JSON.parse(txt.replace(/^﻿/,''));
   if(typeof o==='string')o=JSON.parse(o);
