@@ -629,13 +629,13 @@ function repV(){
 }
 const repPeriod=()=>RD.from||RD.to?'من '+(RD.from||'البداية')+' إلى '+(RD.to||'اليوم'):'كل الفترة';
 const SHARE=['رسوم إخراج','رسوم تنازل','رسوم الترخيص'];
-const shareOf=i=>i.items.reduce((s,x)=>s+(((SHARE.includes(x.n)&&x.a>0)||(x.n==='رسوم كارسير'&&+x.a===12))?Math.min(2,x.a):0),0);
+const shareOf=i=>i.items.reduce((s,x)=>s+(((SHARE.includes(x.n)&&x.a>0)||(x.n==='رسوم كارسير'&&+x.a>11))?Math.min(2,x.a):0),0);
 function repFees(){
   const fee=i=>i.items.filter(x=>x.n===FEES[0]).reduce((a,x)=>a+x.a,0);
   const l=S.invs.filter(i=>inR(i.date)).sort((a,b)=>a.date<b.date?-1:1).map(i=>{const f=fee(i),s=shareOf(i),r=f+s;return {i,f,s,r,got:i.total?r*Math.min(1,paidOf(i)/i.total):0}});
   const F=l.reduce((a,r)=>a+r.f,0),X=l.reduce((a,r)=>a+r.s,0),tot=F+X,got=l.reduce((a,r)=>a+r.got,0);
   return {title:'تقرير إيرادات أتعاب التخليص',file:'تقرير-أتعاب-التخليص',
-    note:'الإيراد = أجور التخليص + 2 د.أ من كل بند من: رسوم إخراج، رسوم تنازل، رسوم الترخيص، ورسوم كارسير إذا كانت قيمتها 12. باقي البنود لا تدخل بالإيراد.',
+    note:'الإيراد = أجور التخليص + 2 د.أ من كل بند من: رسوم إخراج، رسوم تنازل، رسوم الترخيص، ورسوم كارسير إذا كانت قيمتها أكبر من 11. باقي البنود لا تدخل بالإيراد.',
     kpis:[['إجمالي الإيراد',money(tot)],['أجور التخليص',money(F)],['حصة المكتب من البنود',money(X)],['عدد الفواتير',String(l.length)],['المحصّل منها (تقريبي حسب نسبة الدفع)',money(got)],['غير المحصّل',money(tot-got)]],
     head:['#','الفاتورة','التاريخ','التاجر','أجور التخليص','حصة البنود','إجمالي الإيراد','إجمالي الفاتورة','الحالة'],
     rows:l.map((r,k)=>[k+1,esc(r.i.no),esc(r.i.date),esc(tx(r.i.tx).name),money(r.f),money(r.s),money(r.r),money(r.i.total),rem(r.i)?'متبقي '+money(rem(r.i)):'مدفوعة'])};
