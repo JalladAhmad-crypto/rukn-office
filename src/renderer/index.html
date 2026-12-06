@@ -487,13 +487,17 @@ function veForm(){
   ${fld('v_e','تخمين المركبة (د.أ)',c.est,'type="number" min="0" step="0.01" inputmode="decimal"')}${fld('v_d','الرسوم الجمركية (د.أ)',c.duty,NUMV)}${fld('v_f','معاملة المكتب (د.أ)',c.fee,NUMV)}<div><label for="v_s">المجموع تلقائياً (الرسوم الجمركية + معاملة المكتب)</label><input id="v_s" readonly value="${money(vest(c))}" style="font-weight:700"></div>${fld('v_n','ملاحظات',c.note)}</div>${c.src?`<p class="note">المصدر: ${esc(c.src)}</p>`:''}<input type="hidden" id="v_src" value="${esc(c.src||'')}"><button class="btn gold" onclick="saveVe()">${veId?'حفظ التعديل':'حفظ القيد'}</button> <button class="btn" onclick="vmode='find';veId='';render()">إلغاء</button> <span id="vms" style="color:var(--bad)"></span></div>`;
 }
 const fuelPick=d=>d.fuel||(d.fuelRaw||'').trim();
-// sub-class from the extras: "فل" when the car has a sunroof or 3+ luxury items, otherwise "فاضية"
-const LUX=[['فتحة',/الفتحة/],['مقاعد كهرباء',/مقاعد الكهرباء|مقاعد كهرباء/],['مقاعد مدفأة',/مدفأة/],['مقاعد مبردة',/مبردة/],['ذاكرة مقاعد',/ذاكرة/],['مساج',/مساج/],['ملاحة',/الملاحة/],['شاشات خلفية',/شاشات خلفية/],['نظام صوتي خاص',/صوتي/],['HUD',/HUD/],['BSM',/BSM/],['البقاء على المسار',/المسار/],['نظام تتابع',/تتابع/],['قيادة ذاتية',/ذاتية/],['Auto Park',/auto ?park/i],['شاحن لاسلكي',/لاسلكي/],['جلد طبيعي',/الفرش: جلد(?! صناعي)/]];
+// sub-class from the extras (rule agreed with the office, from CHANGAN EADO BASIC/MID/FULL forms):
+// FULL = sunroof, or 360 camera, or 2+ luxury items; MID = cruise control, leather steering or 1 luxury item; else BASIC
+const LUX=[['شاحن لاسلكي',/شاحن لاسلكي/],['مقاعد كهرباء',/^مقاعد (ال)?كهرباء/],['مرايا طي/مدفأة',/^المرايا الخارجية:.*(طي|مدفأة)/],['مقاعد مدفأة',/^مقاعد مدفأة/],['مقاعد مبردة',/^مقاعد مبردة/],['ملاحة',/^نظام الملاحة/],['ذاكرة مقاعد',/^ذاكرة/],['مساج',/مساج/],['شاشات خلفية',/^شاشات خلفية/],['نظام صوتي خاص',/صوتي/],['HUD',/HUD/],['BSM',/BSM/],['البقاء على المسار',/المسار/],['نظام تتابع',/تتابع/],['قيادة ذاتية',/ذاتية/],['Auto Park',/auto ?park/i],['جلد طبيعي',/^نوع الفرش: جلد(?! صناعي)/]];
 function trimOf(ex){
-  if(!ex)return null;
-  const t=ex.join('\n'),has=LUX.filter(([,re])=>re.test(t)).map(([n])=>n);
-  const full=has.includes('فتحة')||has.length>=3;
-  return {sub:full?'فل':'فاضية',why:has.length?'فيها: '+has.join('، '):'ما فيها فتحة ولا إضافات فخمة'};
+  if(!ex||!ex.length)return null;
+  const has=re=>ex.some(x=>re.test(x));
+  const sun=has(/^نوع الفتحة/),c360=has(/^كاميرات:.*360/),lux=LUX.filter(([,re])=>has(re)).map(([n])=>n);
+  const mid=[has(/^مثبت سرعة/)&&'مثبت سرعة',has(/^نوع المقود: جلد/)&&'مقود جلد'].filter(Boolean);
+  if(sun||c360||lux.length>=2)return {sub:'FULL',why:'فيها: '+[sun&&'فتحة سقف',c360&&'كاميرا 360',...lux].filter(Boolean).join('، ')};
+  if(mid.length||lux.length)return {sub:'MID',why:'فيها: '+[...mid,...lux].join('، ')};
+  return {sub:'BASIC',why:'ما فيها مثبت سرعة ولا مقود جلد ولا إضافات فخمة'};
 }
 let VIN_Q=null;
 const nrm=x=>String(x||'').trim().toLowerCase();
@@ -519,8 +523,8 @@ async function findInsp(inp){
   let r;try{r=await window.api.readInspection(await f.arrayBuffer())}catch(e){r={error:String(e&&e.message||e)}}
   inp.value='';
   if(r.error){m.innerHTML=`<div class="card" style="color:var(--bad);font-weight:700">تعذر قراءة الملف: ${esc(r.error.replace(/^Error invoking remote method[^:]*: (Error: )?/,''))}</div>`;return}
-  const d=r.data,tr=d.sub?null:trimOf(d.extras);
-  VIN_Q={type:d.type,cat:d.cat,sub:d.sub||(tr&&tr.sub)||'',year:d.year,fuel:fuelPick(d),kwh:d.kwh,kw:d.kw,formNo:d.formNo};
+  const d=r.data,tr=trimOf(d.extras);
+  VIN_Q={type:d.type,cat:d.cat,sub:(tr&&tr.sub)||d.sub||'',year:d.year,fuel:fuelPick(d),kwh:d.kwh,kw:d.kw,formNo:d.formNo};
   m.innerHTML=vehRes();
 }
 function inspRes(){
@@ -539,13 +543,14 @@ async function readInsp(inp){
   const d=r.data,set=(id,x)=>{if(x!=null&&x!=='')g(id).value=x};
   set('v_t',d.type);set('v_c',d.cat);set('v_b',d.sub);set('v_y',d.year);set('v_kw',d.kw);set('v_cc',d.cc);set('v_o',d.origin);
   const fu=fuelPick(d);if(fu){if(![...g('v_u').options].some(o=>o.value===fu))g('v_u').add(new Option(fu,fu));g('v_u').value=fu}
-  const tr=d.sub?null:trimOf(d.extras);if(tr)g('v_b').value=tr.sub;
+  const tr=trimOf(d.extras);if(tr)g('v_b').value=tr.sub;else if(d.sub)g('v_b').value=d.sub;
+  const orig=d.sub&&tr&&d.sub.toUpperCase()!==tr.sub?'الصنف الفرعي بالنموذج: '+d.sub:'';
   g('kwb').style.display=BATT(g('v_u').value)?'':'none';set('v_k',d.kwh);
   if(d.extras&&d.extras.length)g('v_x').value=d.extras.join('\n');
-  if(d.notes&&!v('v_n'))g('v_n').value=d.notes;
+  if(!v('v_n'))g('v_n').value=[d.notes,orig].filter(Boolean).join(' — ');
   g('v_src').value='نموذج معاينة '+(d.formNo||'')+(d.decl?' — بيان '+d.decl:'')+(d.vin?' — شاصي '+d.vin:'');
   const same=S.cars.find(c=>c.id!==veId&&[['type','v_t'],['cat','v_c'],['sub','v_b'],['year','v_y'],['fuel','v_u']].every(([k,id])=>String(c[k]||'').trim().toLowerCase()===v(id).toLowerCase()));
-  say('✔ تمت تعبئة المعلومات من نموذج المعاينة '+esc(d.formNo||'')+'. راجعها، وعبّي التخمين والرسوم الجمركية ومعاملة المكتب.'+(tr?'<br>الصنف الفرعي: <b>'+tr.sub+'</b> ('+esc(tr.why)+')':'')+(fu?'':'<br>⚠ نوع الوقود مش مكتوب بالنموذج: اختاره من القائمة.')+(same?`<br>⚠ في قيد موجود لنفس المركبة (${esc(same.type)} ${esc(same.cat)} ${esc(same.year||'')}). <button class="btn sm gold" onclick="veEdit('${same.id}')">فتح القيد الموجود</button>`:''),1);
+  say('✔ تمت تعبئة المعلومات من نموذج المعاينة '+esc(d.formNo||'')+'. راجعها، وعبّي التخمين والرسوم الجمركية ومعاملة المكتب.'+(tr?'<br>الصنف الفرعي: <b>'+tr.sub+'</b> ('+esc(tr.why)+')'+(orig?' — '+esc(orig):''):'')+(fu?'':'<br>⚠ نوع الوقود مش مكتوب بالنموذج: اختاره من القائمة.')+(same?`<br>⚠ في قيد موجود لنفس المركبة (${esc(same.type)} ${esc(same.cat)} ${esc(same.year||'')}). <button class="btn sm gold" onclick="veEdit('${same.id}')">فتح القيد الموجود</button>`:''),1);
   g('v_e').focus();
 }
 function saveVe(){
@@ -832,7 +837,7 @@ function printTx(){
    +(t.note?`<h3>ملاحظات</h3><div>${esc(t.note)}</div>`:'')+'</div>',t.no);
 }
 S.invs.forEach(i=>{(i.items||[]).forEach(x=>{if(x.n==='رسوم نموذج معينة')x.n='رسوم نموذج معاينة'});i.type=i.type||INVT[0];i.sub=i.sub==null?i.total:i.sub;i.disc=i.disc||0;i.tax=i.tax||0;i.user=i.user||'مدير النظام';i.note=i.note||'';if(!i.pays)i.pays=i.paid?[{d:i.date,a:i.total}]:[]});
-S.cars.forEach(c=>{if(c.fuel==='ريف')c.fuel='REEV'});
+S.cars.forEach(c=>{if(c.fuel==='ريف')c.fuel='REEV';if(c.sub==='فل')c.sub='FULL';if(c.sub==='فاضية')c.sub='BASIC'});
 S.txs.forEach(t=>{if(t.name&&!S.traders.some(x=>x.id===t.tid))t.tid=ensureTrader(t.name,t.phone,t.addr).id});
 if(S.paps.length){S.paps.forEach(p=>S.stock.push({id:p.id,type:p.type,vin:p.vin,date:p.date,note:'',out:{date:p.date,to:p.to,off:p.off,price:p.price}}));S.paps=[];save()}
 render();

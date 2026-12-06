@@ -108,7 +108,7 @@ async function parseInspection(buf) {
     for (const col of cols) {
       const name = col.parts.sort((a, b) => b.y - a.y || b.x - a.x).map((i) => i.s).join(' ').replace(/\s*\+$/, '');
       const val = col.vals.sort((a, b) => b.y - a.y || b.x - a.x).map((i) => i.s).join('');
-      if (!val || /^x$/i.test(val) || val === 'لا' || val === '0') continue;
+      if (!val || /^x$/i.test(val) || /^(لا|0|لايوجد|لا يوجد|غير موجود|بدون)$/.test(val)) continue;
       extras.push(val === 'نعم' ? name : `${name}: ${val}`);
     }
   }
