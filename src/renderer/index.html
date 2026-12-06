@@ -462,7 +462,7 @@ let vmode=S.cars.length?'find':'new',veId='',VQ={t:'',c:'',s:'',m:'',f:''},VMSG=
 function vehV(){
   const op=a=>[...new Set(a.filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('');
   return `<datalist id="vt">${op(S.cars.map(c=>c.type))}</datalist><datalist id="vc">${op(S.cars.map(c=>c.cat))}</datalist><datalist id="vs">${op(S.cars.map(c=>c.sub))}</datalist>
-  <div class="bar"><button class="btn ${vmode==='new'?'gold':''}" onclick="vmode='new';veId='';render()">+ قيد جديد</button><button class="btn ${vmode==='find'?'gold':''}" onclick="vmode='find';veId='';render()">🔍 بحث</button>${DESK?`<button class="btn" onclick="vmode='new';veId='';render();g('v_pdf').click()">📄 قيد من نموذج معاينة</button>`:''}</div>`+(vmode==='new'?veForm():vehFind());
+  <div class="bar"><button class="btn ${vmode==='new'?'gold':''}" onclick="vmode='new';veId='';render()">+ قيد جديد</button><button class="btn ${vmode==='find'?'gold':''}" onclick="vmode='find';veId='';VQ={t:'',c:'',s:'',m:'',f:''};VIN_Q=null;render()">🔍 بحث</button></div>`+(vmode==='new'?veForm():vehFind());
 }
 function vehFind(){
   const m=VMSG;VMSG='';
@@ -471,19 +471,63 @@ function vehFind(){
   <div style="flex:1 1 120px"><label for="vq2">الصنف</label><input id="vq2" list="vc" value="${esc(VQ.c)}" placeholder="مثال: SE" oninput="vflt()"></div>
   <div style="flex:1 1 120px"><label for="vq5">الصنف الفرعي</label><input id="vq5" list="vs" value="${esc(VQ.s)}" oninput="vflt()"></div>
   <div style="flex:1 1 100px"><label for="vq3">الموديل</label><input id="vq3" value="${esc(VQ.m)}" inputmode="numeric" oninput="vflt()"></div>
-  <div><label for="vq4">الوقود</label><select id="vq4" onchange="vflt()"><option value="">الكل</option>${opts(FUELS,VQ.f)}</select></div></div><div id="vres">${vehRes()}</div>`;
+  <div><label for="vq4">الوقود</label><select id="vq4" onchange="VIN_Q=null;vflt()"><option value="">الكل</option>${opts(fuels(),VQ.f)}</select></div>${DESK?`<div><label for="vq_pdf">أو ابحث بنموذج معاينة</label><input id="vq_pdf" type="file" accept=".pdf,application/pdf" style="width:auto;min-width:220px" onchange="findInsp(this)"></div>`:''}</div><div id="vres">${vehRes()}</div>`;
 }
 const BATT=f=>f&&f!=='بنزين'&&f!=='ديزل';
+const fuels=()=>[...new Set([...FUELS,...S.cars.map(c=>c.fuel).filter(Boolean)])];
 function veForm(){
   const c=S.cars.find(x=>x.id===veId)||{};
   return `<div class="card"><h2>${veId?'تعديل قيد':'قيد مركبة جديد'}</h2>
   ${DESK?`<div style="border:2px dashed var(--nl);border-radius:10px;padding:10px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>📄 تعبئة تلقائية من نموذج المعاينة</b><input id="v_pdf" type="file" accept=".pdf,application/pdf" style="flex:1 1 260px;width:auto" onchange="readInsp(this)"><span class="note">اختار ملف PDF نموذج المعاينة (مثل ما بينزل من نظام الجمارك) والخانات بتتعبّى لحالها.</span></div><div id="vpm"></div>`:''}
   <div class="grid">${fld('v_t','نوع السيارة',c.type,'list="vt"')}${fld('v_c','الصنف',c.cat,'list="vc"')}${fld('v_b','الصنف الفرعي (اختياري)',c.sub,'list="vs"')}${fld('v_y','الموديل',c.year,'inputmode="numeric"')}
-  <div><label for="v_u">نوع الوقود</label><select id="v_u" onchange="g('kwb').style.display=BATT(this.value)?'':'none'"><option value="">اختر</option>${opts(FUELS,c.fuel)}</select></div>
+  <div><label for="v_u">نوع الوقود</label><select id="v_u" onchange="g('kwb').style.display=BATT(this.value)?'':'none'"><option value="">اختر</option>${opts(fuels(),c.fuel)}</select></div>
   <div id="kwb" style="display:${BATT(c.fuel)?'':'none'}">${fld('v_k','سعة البطارية (kWh)',c.kwh||'','type="number" min="0" step="0.1" inputmode="decimal"')}</div>
-  ${fld('v_kw','قدرة المحرك (KW)',c.kw||'','type="number" min="0" step="0.1" inputmode="decimal"')}${fld('v_cc','سعة المحرك (CC)',c.cc||'','type="number" min="0" step="1" inputmode="numeric"')}${fld('v_o','المنشأ',c.origin)}${fld('v_vin','رقم الشاصي (اختياري)',c.vin,'dir="ltr"')}
+  ${fld('v_kw','قدرة المحرك (KW)',c.kw||'','type="number" min="0" step="0.1" inputmode="decimal"')}${fld('v_cc','سعة المحرك (CC)',c.cc||'','type="number" min="0" step="1" inputmode="numeric"')}${fld('v_o','المنشأ',c.origin)}
   <div style="grid-column:1/-1"><label for="v_x">الإضافات</label><textarea id="v_x" style="min-height:90px" placeholder="كل إضافة بسطر">${esc((c.extras||[]).join('\n'))}</textarea></div>
   ${fld('v_e','تخمين المركبة (د.أ)',c.est,'type="number" min="0" step="0.01" inputmode="decimal"')}${fld('v_d','الرسوم الجمركية (د.أ)',c.duty,NUMV)}${fld('v_f','معاملة المكتب (د.أ)',c.fee,NUMV)}<div><label for="v_s">المجموع تلقائياً (الرسوم الجمركية + معاملة المكتب)</label><input id="v_s" readonly value="${money(vest(c))}" style="font-weight:700"></div>${fld('v_n','ملاحظات',c.note)}</div>${c.src?`<p class="note">المصدر: ${esc(c.src)}</p>`:''}<input type="hidden" id="v_src" value="${esc(c.src||'')}"><button class="btn gold" onclick="saveVe()">${veId?'حفظ التعديل':'حفظ القيد'}</button> <button class="btn" onclick="vmode='find';veId='';render()">إلغاء</button> <span id="vms" style="color:var(--bad)"></span></div>`;
+}
+const fuelPick=d=>d.fuel||(d.fuelRaw||'').trim();
+// sub-class from the extras: "فل" when the car has a sunroof or 3+ luxury items, otherwise "فاضية"
+const LUX=[['فتحة',/الفتحة/],['مقاعد كهرباء',/مقاعد الكهرباء|مقاعد كهرباء/],['مقاعد مدفأة',/مدفأة/],['مقاعد مبردة',/مبردة/],['ذاكرة مقاعد',/ذاكرة/],['مساج',/مساج/],['ملاحة',/الملاحة/],['شاشات خلفية',/شاشات خلفية/],['نظام صوتي خاص',/صوتي/],['HUD',/HUD/],['BSM',/BSM/],['البقاء على المسار',/المسار/],['نظام تتابع',/تتابع/],['قيادة ذاتية',/ذاتية/],['Auto Park',/auto ?park/i],['شاحن لاسلكي',/لاسلكي/],['جلد طبيعي',/الفرش: جلد(?! صناعي)/]];
+function trimOf(ex){
+  if(!ex)return null;
+  const t=ex.join('\n'),has=LUX.filter(([,re])=>re.test(t)).map(([n])=>n);
+  const full=has.includes('فتحة')||has.length>=3;
+  return {sub:full?'فل':'فاضية',why:has.length?'فيها: '+has.join('، '):'ما فيها فتحة ولا إضافات فخمة'};
+}
+let VIN_Q=null;
+const nrm=x=>String(x||'').trim().toLowerCase();
+const near=(a,b,ok,mid,far)=>{a=+a;b=+b;if(!a||!b)return null;const r=Math.abs(a-b)/Math.max(a,b);return r<=.02?ok:r<=.1?mid:r<=.2?far:0};
+function carScore(c,q){
+  let s=0,why=[];const add=(p,txt)=>{s+=p;if(txt)why.push(txt)};
+  const t=nrm(c.type),qt=nrm(q.type);
+  if(!qt||!t)return null;
+  if(t===qt)add(40);else if(t.includes(qt)||qt.includes(t))add(25,'النوع: '+c.type);else return null;
+  const k=nrm(c.cat),qk=nrm(q.cat);
+  if(qk&&k===qk)add(25);else if(qk&&k&&(k.includes(qk)||qk.includes(k)))add(12,'الصنف: '+c.cat);else why.push('الصنف مختلف: '+(c.cat||'—'));
+  if(q.sub&&nrm(c.sub)===nrm(q.sub))add(5);else if(q.sub)why.push('الصنف الفرعي: '+(c.sub||'—'));
+  const y=Math.abs((+c.year||0)-(+q.year||0));if(+c.year&&+q.year){if(!y)add(10);else{add(y===1?6:y===2?3:0);why.push('الموديل '+c.year)}}
+  if(q.fuel&&c.fuel===q.fuel)add(10);else if(q.fuel)why.push('الوقود '+(c.fuel||'—'));
+  const b=near(c.kwh,q.kwh,10,6,3);if(b!=null){add(b);if(b<10)why.push('البطارية '+c.kwh+' kWh')}
+  const w=near(c.kw,q.kw,5,3,1);if(w!=null){add(w);if(w<5)why.push('القدرة '+c.kw+' KW')}
+  const max=40+25+(q.sub?5:0)+(+q.year?10:0)+(q.fuel?10:0)+(+q.kwh&&+c.kwh?10:0)+(+q.kw&&+c.kw?5:0);
+  return {c,p:Math.round(s/max*100),why};
+}
+async function findInsp(inp){
+  const f=inp.files[0],m=g('vres');if(!f)return;
+  m.innerHTML='<div class="card">جار قراءة النموذج…</div>';
+  let r;try{r=await window.api.readInspection(await f.arrayBuffer())}catch(e){r={error:String(e&&e.message||e)}}
+  inp.value='';
+  if(r.error){m.innerHTML=`<div class="card" style="color:var(--bad);font-weight:700">تعذر قراءة الملف: ${esc(r.error.replace(/^Error invoking remote method[^:]*: (Error: )?/,''))}</div>`;return}
+  const d=r.data,tr=d.sub?null:trimOf(d.extras);
+  VIN_Q={type:d.type,cat:d.cat,sub:d.sub||(tr&&tr.sub)||'',year:d.year,fuel:fuelPick(d),kwh:d.kwh,kw:d.kw,formNo:d.formNo};
+  m.innerHTML=vehRes();
+}
+function inspRes(){
+  const q=VIN_Q,l=S.cars.map(c=>carScore(c,q)).filter(Boolean).sort((a,b)=>b.p-a.p).slice(0,5);
+  const head=`<div class="card" style="border-top:3px solid var(--nl)"><b>📄 نموذج المعاينة ${esc(q.formNo||'')}:</b> ${esc([q.type,q.cat,q.sub,q.year,q.fuel].filter(Boolean).join(' — '))}${q.kwh?' — '+esc(q.kwh)+' kWh':''}${q.kw?' — '+esc(q.kw)+' KW':''} <button class="btn sm" onclick="VIN_Q=null;g('vres').innerHTML=vehRes()">إلغاء البحث بالنموذج</button></div>`;
+  if(!l.length)return head+`<div class="card empty">ما في قيد لنفس نوع السيارة (${esc(q.type||'—')}). <button class="btn sm gold" onclick="vmode='new';veId='';render()">+ قيد جديد</button></div>`;
+  return head+l.map((x,k)=>{const c=x.c;return `<div class="card" style="${k?'':'border-top:3px solid var(--gold)'}"><div class="row" style="border:0;padding-top:0"><div><b>${k?'':'⭐ أقرب قيد: '}${esc(c.type)} — ${esc(c.cat)}${c.sub?' / '+esc(c.sub):''} — ${esc(c.year||'')} — ${esc(fuelTxt(c))}</b><small>${esc(carSpec(c)||'')}</small><small style="color:${x.p>=90?'var(--ok)':'var(--mute)'}">تطابق ${x.p}%${x.why.length?' — الفرق: '+esc(x.why.join('، ')):' — مطابق'}</small></div><div style="text-align:left"><div>التخمين: <b>${c.est?money(c.est):'—'}</b></div><div>الرسوم ${money(c.duty)} + المكتب ${money(c.fee)}</div><div class="tot" style="font-size:18px">المجموع: ${money(vest(c))}</div><button class="btn sm" onclick="veEdit('${c.id}')">تعديل</button></div></div></div>`}).join('');
 }
 async function readInsp(inp){
   const f=inp.files[0],m=g('vpm');if(!f)return;
@@ -493,26 +537,29 @@ async function readInsp(inp){
   inp.value='';
   if(r.error){say('تعذر قراءة الملف: '+esc(r.error.replace(/^Error invoking remote method[^:]*: (Error: )?/,'')));return}
   const d=r.data,set=(id,x)=>{if(x!=null&&x!=='')g(id).value=x};
-  set('v_t',d.type);set('v_c',d.cat);set('v_b',d.sub);set('v_y',d.year);set('v_kw',d.kw);set('v_cc',d.cc);set('v_o',d.origin);set('v_vin',d.vin);
-  if(d.fuel){g('v_u').value=d.fuel}g('kwb').style.display=BATT(g('v_u').value)?'':'none';set('v_k',d.kwh);
+  set('v_t',d.type);set('v_c',d.cat);set('v_b',d.sub);set('v_y',d.year);set('v_kw',d.kw);set('v_cc',d.cc);set('v_o',d.origin);
+  const fu=fuelPick(d);if(fu){if(![...g('v_u').options].some(o=>o.value===fu))g('v_u').add(new Option(fu,fu));g('v_u').value=fu}
+  const tr=d.sub?null:trimOf(d.extras);if(tr)g('v_b').value=tr.sub;
+  g('kwb').style.display=BATT(g('v_u').value)?'':'none';set('v_k',d.kwh);
   if(d.extras&&d.extras.length)g('v_x').value=d.extras.join('\n');
   if(d.notes&&!v('v_n'))g('v_n').value=d.notes;
   g('v_src').value='نموذج معاينة '+(d.formNo||'')+(d.decl?' — بيان '+d.decl:'')+(d.vin?' — شاصي '+d.vin:'');
   const same=S.cars.find(c=>c.id!==veId&&[['type','v_t'],['cat','v_c'],['sub','v_b'],['year','v_y'],['fuel','v_u']].every(([k,id])=>String(c[k]||'').trim().toLowerCase()===v(id).toLowerCase()));
-  say('✔ تمت تعبئة المعلومات من نموذج المعاينة '+esc(d.formNo||'')+'. راجعها، وعبّي التخمين والرسوم الجمركية ومعاملة المكتب.'+(d.fuel?'':'<br>⚠ نوع الوقود بالنموذج "'+esc(d.fuelRaw||'غير مكتوب')+'": اختاره من القائمة.')+(same?`<br>⚠ في قيد موجود لنفس المركبة (${esc(same.type)} ${esc(same.cat)} ${esc(same.year||'')}). <button class="btn sm gold" onclick="veEdit('${same.id}')">فتح القيد الموجود</button>`:''),1);
+  say('✔ تمت تعبئة المعلومات من نموذج المعاينة '+esc(d.formNo||'')+'. راجعها، وعبّي التخمين والرسوم الجمركية ومعاملة المكتب.'+(tr?'<br>الصنف الفرعي: <b>'+tr.sub+'</b> ('+esc(tr.why)+')':'')+(fu?'':'<br>⚠ نوع الوقود مش مكتوب بالنموذج: اختاره من القائمة.')+(same?`<br>⚠ في قيد موجود لنفس المركبة (${esc(same.type)} ${esc(same.cat)} ${esc(same.year||'')}). <button class="btn sm gold" onclick="veEdit('${same.id}')">فتح القيد الموجود</button>`:''),1);
   g('v_e').focus();
 }
 function saveVe(){
-  const fu=v('v_u'),o={type:v('v_t'),cat:v('v_c'),sub:v('v_b'),year:v('v_y'),fuel:fu,kwh:BATT(fu)?(+g('v_k').value||0):0,kw:+g('v_kw').value||0,cc:+g('v_cc').value||0,origin:v('v_o'),vin:v('v_vin'),extras:g('v_x').value.split('\n').map(x=>x.trim()).filter(Boolean),src:v('v_src'),est:+g('v_e').value||0,duty:+g('v_d').value||0,fee:+g('v_f').value||0,note:v('v_n')};
+  const fu=v('v_u'),o={type:v('v_t'),cat:v('v_c'),sub:v('v_b'),year:v('v_y'),fuel:fu,kwh:BATT(fu)?(+g('v_k').value||0):0,kw:+g('v_kw').value||0,cc:+g('v_cc').value||0,origin:v('v_o'),extras:g('v_x').value.split('\n').map(x=>x.trim()).filter(Boolean),src:v('v_src'),est:+g('v_e').value||0,duty:+g('v_d').value||0,fee:+g('v_f').value||0,note:v('v_n')};
   const e=(!o.type||!o.cat||!o.year||!fu)?'اكتب نوع السيارة والصنف والموديل واختر نوع الوقود':(fu==='كهرباء'&&!o.kwh)?'اكتب سعة البطارية':'';
   if(e){g('vms').textContent=e;return}
   if(veId)Object.assign(S.cars.find(x=>x.id===veId),o);else S.cars.push(Object.assign({id:uid()},o));
-  save();VQ={t:o.type,c:o.cat,s:o.sub,m:o.year,f:fu};VMSG=veId?'تم حفظ التعديل':'تم حفظ القيد';vmode='find';veId='';render();
+  save();VQ={t:'',c:'',s:'',m:'',f:''};VIN_Q=null;VMSG=veId?'تم حفظ التعديل':'تم حفظ القيد';vmode='find';veId='';render();
 }
 function veEdit(id){veId=id;vmode='new';render();window.scrollTo(0,0)}
-function vflt(){VQ={t:v('vq1'),c:v('vq2'),s:v('vq5'),m:v('vq3'),f:g('vq4').value};g('vres').innerHTML=vehRes()}
+function vflt(){VIN_Q=null;VQ={t:v('vq1'),c:v('vq2'),s:v('vq5'),m:v('vq3'),f:g('vq4').value};g('vres').innerHTML=vehRes()}
 const carSpec=c=>[c.kw?c.kw+' KW':'',c.cc?c.cc+' CC':'',c.origin||''].filter(Boolean).join(' — ');
 function vehRes(){
+  if(VIN_Q)return inspRes();
   const l=S.cars.filter(c=>hit(VQ.t,c.type)&&hit(VQ.c,c.cat)&&hit(VQ.s,c.sub||'')&&hit(VQ.m,c.year||'')&&(!VQ.f||c.fuel===VQ.f));
   const top=l.length===1&&(VQ.t||VQ.c||VQ.s||VQ.m||VQ.f)?`<div class="card" style="border-top:3px solid var(--gold)"><b>${esc(l[0].type)} — ${esc(l[0].cat)}${l[0].sub?' / '+esc(l[0].sub):''} — ${esc(l[0].year||'')} — ${esc(fuelTxt(l[0]))}</b><p style="margin:6px 0">تخمين المركبة: <b>${l[0].est?money(l[0].est):'—'}</b></p><small>الرسوم الجمركية ${money(l[0].duty)} + معاملة المكتب ${money(l[0].fee)}</small><p class="tot" style="font-size:22px;margin:6px 0">المجموع: ${money(vest(l[0]))}</p>${carSpec(l[0])?`<p class="note">${esc(carSpec(l[0]))}</p>`:''}${(l[0].extras||[]).length?`<p class="note"><b>الإضافات:</b> ${esc(l[0].extras.join('، '))}</p>`:''}${l[0].note?`<p class="note">${esc(l[0].note)}</p>`:''}</div>`:'';
   return top+`<div class="tw"><table><thead><tr><th>#</th><th>نوع السيارة</th><th>الصنف</th><th>الصنف الفرعي</th><th>الموديل</th><th>الوقود</th><th>المواصفات</th><th>تخمين المركبة</th><th>الرسوم الجمركية</th><th>معاملة المكتب</th><th>المجموع</th><th>إجراءات</th></tr></thead><tbody>${l.length?l.map((c,k)=>`<tr><td>${k+1}</td><td>${esc(c.type)}</td><td>${esc(c.cat)}</td><td>${esc(c.sub||'—')}</td><td>${esc(c.year||'—')}</td><td>${esc(fuelTxt(c))}</td><td>${esc(carSpec(c)||'—')}${(c.extras||[]).length?`<br><small title="${esc(c.extras.join('، '))}">${c.extras.length} إضافة</small>`:''}</td><td>${c.est?money(c.est):'—'}</td><td>${money(c.duty)}</td><td>${money(c.fee)}</td><td class="tot"><b>${money(vest(c))}</b></td><td class="ac"><button class="btn sm" onclick="veEdit('${c.id}')">تعديل</button><button class="btn sm red" onclick="S.cars=S.cars.filter(x=>x.id!=='${c.id}');save();render()">حذف</button></td></tr>`).join(''):`<tr><td colspan="12" class="empty">${S.cars.length?'ما في قيد مطابق.':'ما في قيود مركبات بعد. أضف أول قيد.'}</td></tr>`}</tbody></table></div>`;

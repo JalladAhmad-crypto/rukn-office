@@ -34,6 +34,7 @@ function fuelOf(raw) {
   if (!s) return '';
   if (/REEV|ممدد|مدى/i.test(s)) return 'REEV';
   if (/مايلد|mild/i.test(s)) return 'مايلد هايبريد';
+  if (/(بنزين|ديزل|petrol|diesel)/i.test(s) && /(كهرب|electric)/i.test(s)) return 'هايبريد';
   if (/هايبر|هجين|hybrid/i.test(s)) return 'هايبريد';
   if (/كهرب|electric/i.test(s)) return 'كهرباء';
   if (/ديزل|سولار|diesel/i.test(s)) return 'ديزل';
