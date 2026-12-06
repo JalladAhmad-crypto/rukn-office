@@ -17,4 +17,5 @@ contextBridge.exposeInMainWorld('api', {
   print: () => ipcRenderer.invoke('print'),
   openDataFolder: () => ipcRenderer.invoke('open-data-folder'),
   checkUpdate: () => ipcRenderer.invoke('check-update'),
+  readInspection: (buf) => ipcRenderer.invoke('read-inspection', buf),
 });

@@ -5,6 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
 const updater = require('./updater');
+const { parseInspection } = require('./inspection');
 
 app.setAppUserModelId('jo.autocorner.office');
 app.commandLine.appendSwitch('lang', 'ar');
@@ -136,6 +137,12 @@ function registerIpc() {
 
   ipcMain.handle('open-data-folder', () => shell.openPath(DATA_DIR()));
   ipcMain.handle('check-update', () => updater.check({ manual: true }));
+  ipcMain.handle('read-inspection', async (_e, buf) => {
+    try { return { data: await parseInspection(Buffer.from(buf)) }; } catch (err) {
+      const m = err.message || String(err);
+      return { error: /[\u0600-\u06FF]/.test(m) ? m : 'الملف مش ملف PDF سليم أو إنه تالف' };
+    }
+  });
 }
 
 function buildMenu() {
